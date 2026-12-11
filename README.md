@@ -49,12 +49,16 @@ watch-later-options-remove=osd-margin-y
 
 screenshot-format=jpg
 screenshot-jpeg-quality=100
+screenshot-directory=V:/Screenshots
 
-# Network playback
-ytdl-format=bestvideo[height<=1440]+bestaudio/best[height<=1440]
-ytdl-raw-options=format-sort=codec:av01,concurrent-fragments=8
+ytdl-format=bestvideo*+bestaudio/best
+#ytdl-raw-options=format-sort=+vcodec:av01
+
+# Network caching
 cache=yes
-cache-secs=120
+demuxer-max-bytes=512MiB
+demuxer-max-back-bytes=128MiB
+cache-pause=yes
 ```
 
 - #### **`modernz.conf`**
