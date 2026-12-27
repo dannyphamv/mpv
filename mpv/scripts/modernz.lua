@@ -139,6 +139,7 @@ local user_opts = {
     title_color = "#FFFFFF",               -- color of the title
     cache_info_color = "#FFFFFF",          -- color of the cache information
     seekbar_cache_color = "#B1B1B1",       -- color of the cache ranges on the seekbar
+    seekbar_back_cache_color = "#4FC3F7",  -- color of the cache behind the playhead
     seekbarfg_color = "#FF8232",           -- color of the seekbar progress
     seekbarbg_color = "#999999",           -- color of the remaining seekbar
     seek_handle_color = "#C96508",         -- color of the seekbar handle
@@ -1434,6 +1435,40 @@ local function draw_seekbar_ranges(element, elem_ass, xp, rh, override_alpha, in
     end
 end
 
+-- draw the cached range behind the playhead, on top of the progress bar
+local function draw_seekbar_back_cache(element, elem_ass, handle_x, handle_radius, anim_override)
+    if element.name ~= "seekbar" then return end
+    local ranges = element.slider.seekRangesF()
+    if not ranges then return end
+
+    local slider_lo = element.layout.slider
+    local elem_geo = element.layout.geometry
+    local limit = handle_x - handle_radius
+    local cuts = slider_lo.nibbles_style == "gap" and collect_gap_cuts(element) or {}
+
+    begin_draw_layer(element, elem_ass, user_opts.seekbar_back_cache_color, anim_override)
+
+    local function segment(x0, x1)
+        if x1 <= x0 then return end
+        local r_left = x0 < element.slider.min.ele_pos and slider_lo.radius or 0
+        elem_ass:round_rect_cw(x0, slider_lo.gap, x1, elem_geo.h - slider_lo.gap, r_left, 0)
+    end
+
+    for _, range in pairs(ranges) do
+        local x0 = math.max(0, get_slider_ele_pos_for(element, range["start"]) - slider_lo.gap)
+        local x1 = math.min(limit, get_slider_ele_pos_for(element, range["end"]) + slider_lo.gap)
+
+        -- leave the chapter gaps open
+        for _, cut in ipairs(cuts) do
+            if cut + 1.5 > x0 and cut - 1.5 < x1 then
+                segment(x0, cut - 1.5)
+                x0 = cut + 1.5
+            end
+        end
+        segment(x0, x1)
+    end
+end
+
 -- show visual indicator in seek ranges for ab loop
 local function draw_ab_loop_range(element, elem_ass)
     if element.name ~= "seekbar" then return end
@@ -1649,6 +1684,7 @@ local function render_elements(master_ass, osc_vis, wc_vis)
                 local handle_x, handle_radius, is_active = get_seekbar_handle_pos(element) -- get handle position/radius
                 draw_seekbar_progress(element, elem_ass)
                 draw_seekbar_ranges(element, elem_ass, handle_x, handle_radius)
+                draw_seekbar_back_cache(element, elem_ass, handle_x, handle_radius, anim_override)
                 draw_ab_loop_range(element, elem_ass)
                 draw_seekbar_handle(element, elem_ass, handle_x, handle_radius, anim_override, is_active) -- draw handle on top of progress
 
